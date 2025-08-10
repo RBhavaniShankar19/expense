@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">💰 Expense Tracker</h1>
+            <p class="text-gray-600">Track and manage your expenses efficiently</p>
+        </div>
+
+        <!-- Input Form -->
+        <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-8">
+            <h2 class="text-xl sm:text-2xl font-semibold text-gray-800 mb-4">Add New Expense</h2>
+            <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Reason for Payment</label>
+                    <input type="text" id="reason" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                           placeholder="e.g., Groceries, Fuel, etc.">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                    <input type="date" id="date" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Amount (₹)</label>
+                    <input type="number" id="amount" step="0.01" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                           placeholder="0.00">
+                </div>
+                <div class="flex items-end">
+                    <button type="submit" 
+                            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition duration-200">
+                        Add Expense
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-8">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- Sort Controls -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-4">
+                    <h3 class="text-base sm:text-lg font-semibold text-gray-800 w-full sm:w-auto">Sort by:</h3>
+                    <button onclick="sortExpenses('date')" 
+                            class="bg-green-600 hover:bg-green-700 text-white px-3 sm:px-4 py-2 rounded-lg transition duration-200 text-sm sm:text-base">
+                        📅 Date
+                    </button>
+                    <button onclick="sortExpenses('reason')" 
+                            class="bg-purple-600 hover:bg-purple-700 text-white px-3 sm:px-4 py-2 rounded-lg transition duration-200 text-sm sm:text-base">
+                        📝 Reason
+                    </button>
+                    <button onclick="sortExpenses('amount')" 
+                            class="bg-orange-600 hover:bg-orange-700 text-white px-3 sm:px-4 py-2 rounded-lg transition duration-200 text-sm sm:text-base">
+                        💵 Amount
+                    </button>
+                </div>
+
+                <!-- Filter Controls -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-4">
+                    <select id="monthFilter" onchange="filterExpenses()" 
+                            class="px-2 sm:px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm sm:text-base">
+                        <option value="">All Months</option>
+                        <option value="01">January</option>
+                        <option value="02">February</option>
+                        <option value="03">March</option>
+                        <option value="04">April</option>
+                        <option value="05">May</option>
+                        <option value="06">June</option>
+                        <option value="07">July</option>
+                        <option value="08">August</option>
+                        <option value="09">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                    <select id="yearFilter" onchange="filterExpenses()" 
+                            class="px-2 sm:px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm sm:text-base">
+                        <option value="">All Years</option>
+                    </select>
+                </div>
+
+                <!-- Export Controls -->
+                <div class="flex gap-2 w-full sm:w-auto">
+                    <button id="actionToggle" onclick="toggleActions()" 
+                            class="flex-1 sm:flex-none bg-green-600 hover:bg-green-700 text-white px-3 sm:px-4 py-2 rounded-lg transition duration-200 flex items-center justify-center gap-2 text-sm sm:text-base">
+                        🔓 Show Actions
+                    </button>
+                    <button onclick="exportToExcel()" 
+                            class="flex-1 sm:flex-none bg-green-600 hover:bg-green-700 text-white px-3 sm:px-4 py-2 rounded-lg transition duration-200 flex items-center justify-center gap-2 text-sm sm:text-base">
+                        📊 Excel
+                    </button>
+                    <button onclick="exportToPDF()" 
+                            class="flex-1 sm:flex-none bg-red-600 hover:bg-red-700 text-white px-3 sm:px-4 py-2 rounded-lg transition duration-200 flex items-center justify-center gap-2 text-sm sm:text-base">
+                        📄 PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-8">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                <div class="bg-blue-50 rounded-lg p-4">
+                    <h3 class="text-lg font-semibold text-blue-800">Total Expenses</h3>
+                    <p id="totalExpenses" class="text-2xl font-bold text-blue-600">₹0.00</p>
+                </div>
+                <div class="bg-green-50 rounded-lg p-4">
+                    <h3 class="text-lg font-semibold text-green-800">This Month</h3>
+                    <p id="monthlyExpenses" class="text-2xl font-bold text-green-600">₹0.00</p>
+                </div>
+                <div class="bg-purple-50 rounded-lg p-4">
+                    <h3 class="text-lg font-semibold text-purple-800">Total Entries</h3>
+                    <p id="totalEntries" class="text-2xl font-bold text-purple-600">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expenses List -->
+        <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6">
+            <h2 class="text-xl sm:text-2xl font-semibold text-gray-800 mb-4">Expense History</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full table-auto min-w-full">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="px-2 sm:px-4 py-3 text-left text-xs sm:text-sm font-medium text-gray-700">Date</th>
+                            <th class="px-2 sm:px-4 py-3 text-left text-xs sm:text-sm font-medium text-gray-700">Reason</th>
+                            <th class="px-2 sm:px-4 py-3 text-left text-xs sm:text-sm font-medium text-gray-700">Amount</th>
+                            <th class="px-2 sm:px-4 py-3 text-center text-xs sm:text-sm font-medium text-gray-700">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expensesList" class="divide-y divide-gray-200">
+                        <tr>
+                            <td colspan="4" class="px-4 py-8 text-center text-gray-500">
+                                No expenses recorded yet. Add your first expense above! 📝
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl w-full max-w-md mx-auto max-h-[90vh] overflow-hidden flex flex-col">
+            <!-- Modal Header -->
+            <div class="p-6 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800">Edit Expense</h3>
+            </div>
+            
+            <!-- Modal Body with Scrollbar -->
+            <div class="flex-1 overflow-y-auto p-6">
+                <form id="editForm">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Reason for Payment</label>
+                        <input type="text" id="editReason" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                        <input type="date" id="editDate" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Amount (₹)</label>
+                        <input type="number" id="editAmount" step="0.01" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Modal Footer -->
+            <div class="p-6 border-t border-gray-200">
+                <div class="flex gap-3">
+                    <button type="submit" form="editForm"
+                            class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg transition duration-200">
+                        Save Changes
+                    </button>
+                    <button type="button" onclick="closeEditModal()" 
+                            class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded-lg transition duration-200">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+        let editingIndex = -1;
+        let filteredExpenses = [...expenses];
+
+        // Set today's date as default
+        document.getElementById('date').valueAsDate = new Date();
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            populateYearFilter();
+            displayExpenses();
+            updateSummary();
+        });
+
+        // Add expense form handler
+        document.getElementById('expenseForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const reason = document.getElementById('reason').value;
+            const date = document.getElementById('date').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+
+            const expense = {
+                id: Date.now(),
+                reason: reason,
+                date: date,
+                amount: amount
+            };
+
+            expenses.push(expense);
+            filteredExpenses = [...expenses]; // Update filtered expenses
+            saveExpenses();
+            displayExpenses();
+            updateSummary();
+            populateYearFilter();
+            
+            // Reset form
+            this.reset();
+            document.getElementById('date').valueAsDate = new Date();
+            
+            // Show success message
+            showNotification('Expense added successfully! ✅');
+        });
+
+        // Edit form handler
+        document.getElementById('editForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (editingIndex >= 0) {
+                expenses[editingIndex] = {
+                    ...expenses[editingIndex],
+                    reason: document.getElementById('editReason').value,
+                    date: document.getElementById('editDate').value,
+                    amount: parseFloat(document.getElementById('editAmount').value)
+                };
+                
+                // Update filtered expenses as well
+                filteredExpenses = [...expenses];
+                filterExpenses(); // Reapply current filters
+                
+                saveExpenses();
+                displayExpenses();
+                updateSummary();
+                closeEditModal();
+                showNotification('Expense updated successfully! ✅');
+            }
+        });
+
+        function saveExpenses() {
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+        }
+
+        let showActions = false;
+
+        function toggleActions() {
+            showActions = !showActions;
+            displayExpenses();
+            const toggleBtn = document.getElementById('actionToggle');
+            toggleBtn.textContent = showActions ? '🔒 Hide Actions' : '🔓 Show Actions';
+            toggleBtn.className = showActions ? 
+                'bg-red-600 hover:bg-red-700 text-white px-3 sm:px-4 py-2 rounded-lg transition duration-200 text-sm sm:text-base' :
+                'bg-green-600 hover:bg-green-700 text-white px-3 sm:px-4 py-2 rounded-lg transition duration-200 text-sm sm:text-base';
+        }
+
+        function displayExpenses() {
+            const tbody = document.getElementById('expensesList');
+            
+            if (filteredExpenses.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="${showActions ? '4' : '3'}" class="px-4 py-8 text-center text-gray-500">
+                            No expenses found. ${expenses.length === 0 ? 'Add your first expense above! 📝' : 'Try adjusting your filters. 🔍'}
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filteredExpenses.map((expense, index) => {
+                const originalIndex = expenses.findIndex(e => e.id === expense.id);
+                return `
+                    <tr class="hover:bg-gray-50 transition duration-150">
+                        <td class="px-2 sm:px-4 py-3 text-xs sm:text-sm text-gray-900">${formatDate(expense.date)}</td>
+                        <td class="px-2 sm:px-4 py-3 text-xs sm:text-sm text-gray-900">${expense.reason}</td>
+                        <td class="px-2 sm:px-4 py-3 text-xs sm:text-sm font-medium text-green-600">₹${expense.amount.toFixed(2)}</td>
+                        ${showActions ? `
+                        <td class="px-2 sm:px-4 py-3 text-center">
+                            <div class="flex flex-col sm:flex-row gap-1 sm:gap-2 justify-center">
+                                <button onclick="editExpense(${originalIndex})" 
+                                        class="bg-blue-500 hover:bg-blue-600 text-white px-2 sm:px-3 py-1 rounded text-xs transition duration-200">
+                                    ✏️ Edit
+                                </button>
+                                <button onclick="deleteExpense(${originalIndex})" 
+                                        class="bg-red-500 hover:bg-red-600 text-white px-2 sm:px-3 py-1 rounded text-xs transition duration-200">
+                                    🗑️ Delete
+                                </button>
+                            </div>
+                        </td>
+                        ` : ''}
+                    </tr>
+                `;
+            }).join('');
+            
+            // Update table header
+            updateTableHeader();
+        }
+
+        function updateTableHeader() {
+            const thead = document.querySelector('thead tr');
+            thead.innerHTML = `
+                <th class="px-2 sm:px-4 py-3 text-left text-xs sm:text-sm font-medium text-gray-700">Date</th>
+                <th class="px-2 sm:px-4 py-3 text-left text-xs sm:text-sm font-medium text-gray-700">Reason</th>
+                <th class="px-2 sm:px-4 py-3 text-left text-xs sm:text-sm font-medium text-gray-700">Amount</th>
+                ${showActions ? '<th class="px-2 sm:px-4 py-3 text-center text-xs sm:text-sm font-medium text-gray-700">Actions</th>' : ''}
+            `;
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}/${month}/${year}`;
+        }
+
+        function editExpense(index) {
+            editingIndex = index;
+            const expense = expenses[index];
+            
+            document.getElementById('editReason').value = expense.reason;
+            document.getElementById('editDate').value = expense.date;
+            document.getElementById('editAmount').value = expense.amount;
+            
+            document.getElementById('editModal').classList.remove('hidden');
+            document.getElementById('editModal').classList.add('flex');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.add('hidden');
+            document.getElementById('editModal').classList.remove('flex');
+            editingIndex = -1;
+        }
+
+        function deleteExpense(index) {
+            if (confirm('Are you sure you want to delete this expense? This action cannot be undone.')) {
+                // Find the expense by ID to ensure we delete the correct one
+                const expenseToDelete = expenses[index];
+                expenses = expenses.filter(expense => expense.id !== expenseToDelete.id);
+                
+                // Update filtered expenses as well
+                filteredExpenses = expenses.filter(expense => {
+                    const monthFilter = document.getElementById('monthFilter').value;
+                    const yearFilter = document.getElementById('yearFilter').value;
+                    
+                    if (!monthFilter && !yearFilter) return true;
+                    
+                    const expenseDate = new Date(expense.date);
+                    const expenseMonth = String(expenseDate.getMonth() + 1).padStart(2, '0');
+                    const expenseYear = String(expenseDate.getFullYear());
+                    
+                    const monthMatch = !monthFilter || expenseMonth === monthFilter;
+                    const yearMatch = !yearFilter || expenseYear === yearFilter;
+                    
+                    return monthMatch && yearMatch;
+                });
+                
+                saveExpenses();
+                displayExpenses();
+                updateSummary();
+                populateYearFilter(); // Update year filter options
+                showNotification('Expense deleted successfully! 🗑️');
+            }
+        }
+
+        function sortExpenses(criteria) {
+            filteredExpenses.sort((a, b) => {
+                switch(criteria) {
+                    case 'date':
+                        return new Date(b.date) - new Date(a.date);
+                    case 'reason':
+                        return a.reason.localeCompare(b.reason);
+                    case 'amount':
+                        return b.amount - a.amount;
+                    default:
+                        return 0;
+                }
+            });
+            displayExpenses();
+            showNotification(`Sorted by ${criteria}! 📊`);
+        }
+
+        function filterExpenses() {
+            const monthFilter = document.getElementById('monthFilter').value;
+            const yearFilter = document.getElementById('yearFilter').value;
+            
+            filteredExpenses = expenses.filter(expense => {
+                const expenseDate = new Date(expense.date);
+                const expenseMonth = String(expenseDate.getMonth() + 1).padStart(2, '0');
+                const expenseYear = String(expenseDate.getFullYear());
+                
+                const monthMatch = !monthFilter || expenseMonth === monthFilter;
+                const yearMatch = !yearFilter || expenseYear === yearFilter;
+                
+                return monthMatch && yearMatch;
+            });
+            
+            displayExpenses();
+            updateSummary();
+        }
+
+        function populateYearFilter() {
+            const yearFilter = document.getElementById('yearFilter');
+            const years = [...new Set(expenses.map(expense => new Date(expense.date).getFullYear()))].sort((a, b) => b - a);
+            
+            // Keep the "All Years" option and add unique years
+            const currentOptions = Array.from(yearFilter.options).slice(1).map(option => option.value);
+            
+            years.forEach(year => {
+                if (!currentOptions.includes(String(year))) {
+                    const option = document.createElement('option');
+                    option.value = year;
+                    option.textContent = year;
+                    yearFilter.appendChild(option);
+                }
+            });
+        }
+
+        function updateSummary() {
+            const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+            const currentMonth = new Date().getMonth();
+            const currentYear = new Date().getFullYear();
+            
+            const monthlyTotal = expenses.filter(expense => {
+                const expenseDate = new Date(expense.date);
+                return expenseDate.getMonth() === currentMonth && expenseDate.getFullYear() === currentYear;
+            }).reduce((sum, expense) => sum + expense.amount, 0);
+            
+            document.getElementById('totalExpenses').textContent = `₹${total.toFixed(2)}`;
+            document.getElementById('monthlyExpenses').textContent = `₹${monthlyTotal.toFixed(2)}`;
+            document.getElementById('totalEntries').textContent = expenses.length;
+        }
+
+        function exportToExcel() {
+            if (expenses.length === 0) {
+                showNotification('No data to export! Add some expenses first. 📝');
+                return;
+            }
+
+            const ws = XLSX.utils.json_to_sheet(expenses.map(expense => ({
+                'Date': formatDate(expense.date),
+                'Reason': expense.reason,
+                'Amount (₹)': expense.amount
+            })));
+            
+            // Add summary row
+            const summaryData = [
+                {},
+                { 'Date': 'SUMMARY', 'Reason': '', 'Amount (₹)': '' },
+                { 'Date': 'Total Expenses:', 'Reason': '', 'Amount (₹)': expenses.reduce((sum, expense) => sum + expense.amount, 0) },
+                { 'Date': 'Total Entries:', 'Reason': '', 'Amount (₹)': expenses.length },
+                { 'Date': 'Generated on:', 'Reason': formatDate(new Date().toISOString().split('T')[0]), 'Amount (₹)': '' }
+            ];
+            
+            XLSX.utils.sheet_add_json(ws, summaryData, { skipHeader: true, origin: -1 });
+            
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Expenses');
+            
+            XLSX.writeFile(wb, `expenses_${new Date().toISOString().split('T')[0]}.xlsx`);
+            showNotification('Excel file downloaded! 📊');
+        }
+
+        function exportToPDF() {
+            if (expenses.length === 0) {
+                showNotification('No data to export! Add some expenses first. 📝');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(20);
+            doc.text('Expense Report', 20, 20);
+            
+            doc.setFontSize(12);
+            doc.text(`Generated on: ${formatDate(new Date().toISOString().split('T')[0])}`, 20, 35);
+            doc.text(`Total Expenses: ₹${expenses.reduce((sum, expense) => sum + expense.amount, 0).toFixed(2)}`, 20, 45);
+            doc.text(`Total Entries: ${expenses.length}`, 20, 55);
+            
+            let yPosition = 75;
+            doc.setFontSize(10);
+            doc.text('Date', 20, yPosition);
+            doc.text('Reason', 60, yPosition);
+            doc.text('Amount (₹)', 150, yPosition);
+            
+            yPosition += 10;
+            expenses.forEach(expense => {
+                if (yPosition > 270) {
+                    doc.addPage();
+                    yPosition = 20;
+                    // Add headers on new page
+                    doc.text('Date', 20, yPosition);
+                    doc.text('Reason', 60, yPosition);
+                    doc.text('Amount (₹)', 150, yPosition);
+                    yPosition += 10;
+                }
+                
+                doc.text(formatDate(expense.date), 20, yPosition);
+                doc.text(expense.reason.substring(0, 25), 60, yPosition);
+                doc.text(`₹${expense.amount.toFixed(2)}`, 150, yPosition);
+                yPosition += 8;
+            });
+            
+            doc.save(`expenses_${new Date().toISOString().split('T')[0]}.pdf`);
+            showNotification('PDF file downloaded! 📄');
+        }
+
+        function showNotification(message) {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50 transform translate-x-full transition-transform duration-300';
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // Slide in
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+            
+            // Slide out and remove
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('editModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeEditModal();
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96cd35dd77f83d2b',t:'MTc1NDgwNDk3MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
